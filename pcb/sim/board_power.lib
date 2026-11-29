@@ -1,0 +1,56 @@
+* Zigbee USB switch rev A - power path, same topology as circuit.py.
+* Behavioral models where the silicon has no free SPICE model (AP22811 load
+* switch, XC6206 LDO, ZTU module load); discrete parts use fitted generic models.
+* Ceramic capacitors are entered at their value under 5 V DC bias.
+
+* ---- device models ----
+* SMF5.0A (C193402): VBR 6.4-7.0 V @ 10 mA (worst case: 7.0 V), VC 9.2 V @ 21.7 A
+.model DTVS5 D(Is=1n N=1.5 BV=7.0 IBV=10m Rs=0.1 Cjo=500p)
+
+* ---- the board ----
+* vbus_in: J1 VBUS; vout: both output VBUS pads; v3v3: ZTU supply; en: load switch enable (0/1 V logic)
+* rfuse: 0466003 3 A fast fuse (20 mohm cold; set high to model it blown)
+* ron / ilim / ishort: AP22811 on-resistance (65 mohm max at 25 C), over-load limit (2.2-3.2 A), short-circuit foldback (0.3 A)
+* damp=1: RC damper on VIN, 0.5 ohm (2 x 1 ohm) + 36 uF (3 x 22 uF 0805 at 5 V bias); 0 removes it
+* cin: undamped ceramic on VIN (U2's 1 uF at bias + U1's 100 nF)
+.subckt BOARD vbus_in vout v3v3 en params: rfuse=0.02 ron=0.065 ilim=2.7 ishort=0.3 damp=1 rdamp=0.5 cdamp=36u cin=0.7u trise=2m iztu=8.9m
+* --- input: fuse, TVS, bulk + damper
+R_fuse vbus_in vin {rfuse}
+D_tvs_in 0 vin DTVS5
+C_in vin vin_esl {cin}
+L_in_esl vin_esl vin_esr 1n
+R_in_esr vin_esr 0 5m
+R_damp vin vdamp {rdamp / max(damp, 1e-9)}
+C_damp vdamp 0 {cdamp * damp + 1p}
+* CC resistors are left out: input Rd (5.1k) and output Rp (56k on VOUT) draw < 0.1 mA
+
+* --- AP22811 load switch
+* enable ramps the switch over trise (controlled rise time); forward current is the
+* lesser of the resistive and the limited current; the limit folds back to ishort
+* when the output is shorted (VOUT < 1 V). Reverse: no body diode; while enabled the
+* reverse comparator lets at most 0.4 A flow back (IROCP) until it turns off, disabled
+* it blocks (< 1 uA). Output discharge 90 ohm while disabled.
+B_ramp ramp 0 V = v(en_slow)
+R_en en en_slow 1k
+C_en en_slow 0 {trise / 1k / 2.2}
+* smooth forms (tanh saturations, sigmoid blends) keep ngspice's Newton steps converging
+B_lim lim 0 V = {ishort} + ({ilim} - {ishort}) / (1 + exp(-(v(vout) - 1) * 10))
+B_sw vin vout I = v(ramp) / (1 + exp(-(v(vin) - 2.0) * 20)) * (
++   v(lim) * tanh((v(vin) - v(vout)) / ({ron} * v(lim))) / (1 + exp(-(v(vin) - v(vout)) * 200))
++ + 0.4 * tanh((v(vin) - v(vout)) / ({ron} * 0.4)) / (1 + exp((v(vin) - v(vout)) * 200)) )
+R_dis vout dis_n 90
+S_dis dis_n 0 dis_ctl 0 SDIS
+* (the discharge path needs the chip powered: VIN above UVLO)
+B_dis_ctl dis_ctl 0 V = (1 - v(en)) * (v(vin) > 2.0)
+.model SDIS SW(Ron=1 Roff=1e9 Vt=0.5 Vh=0.1)
+C_out1 vout 0 5u
+C_out2 vout 0 5u
+D_tvs_out 0 vout DTVS5
+
+* --- XC6206 LDO (1 uA Iq, ~250 mV dropout at 100 mA) + ZTU load (8.9 mA joined, router)
+B_ldo vin v3v3 I = 0.5 * tanh(max(0, min((v(vin) - v(v3v3)) / 2.5, (3.3 - v(v3v3)) * 50)) / 0.5) / (1 + exp(-(v(vin) - 1.0) * 20))
+R_ldo_q vin 0 5Meg
+C_ldo_out v3v3 0 0.6u
+C_ztu v3v3 0 5.1u
+B_ztu v3v3 0 I = {iztu} / (1 + exp(-(v(v3v3) - 1.8) * 20)) + v(v3v3) * 1u
+.ends BOARD

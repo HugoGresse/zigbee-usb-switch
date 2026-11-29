@@ -1,0 +1,334 @@
+diff --git a/boards/m5stack-sticks3.json b/boards/m5stack-sticks3.json
+new file mode 100644
+index 0000000..584b3c8
+--- /dev/null
++++ b/boards/m5stack-sticks3.json
+@@ -0,0 +1,52 @@
++{
++  "build": {
++    "arduino": {
++      "partitions": "default_8MB.csv",
++      "memory_type": "qio_opi"
++    },
++    "core": "esp32",
++    "extra_flags": [
++      "-DARDUINO_M5STACK_STICKS3",
++      "-DARDUINO_RUNNING_CORE=1",
++      "-DARDUINO_EVENT_RUNNING_CORE=1",
++      "-DBOARD_HAS_PSRAM"
++    ],
++    "f_cpu": "240000000L",
++    "f_flash": "80000000L",
++    "flash_mode": "qio",
++    "psram_type": "opi",
++    "hwids": [
++      [
++        "0x303A",
++        "0x1001"
++      ]
++    ],
++    "mcu": "esp32s3",
++    "variant": "esp32s3"
++  },
++  "connectivity": [
++    "wifi",
++    "bluetooth"
++  ],
++  "debug": {
++    "default_tool": "esp-builtin",
++    "onboard_tools": [
++      "esp-builtin"
++    ],
++    "openocd_target": "esp32s3.cfg"
++  },
++  "frameworks": [
++    "arduino",
++    "espidf"
++  ],
++  "name": "M5StickS3 (ESP32-S3-PICO-1-N8R8: 8 MB flash quad, 8 MB PSRAM octal)",
++  "upload": {
++    "flash_size": "8MB",
++    "maximum_ram_size": 327680,
++    "maximum_size": 8388608,
++    "require_upload_port": true,
++    "speed": 921600
++  },
++  "url": "https://docs.m5stack.com/en/core/StickS3",
++  "vendor": "M5Stack"
++}
+diff --git a/include/config.h b/include/config.h
+index f15f84f..4abf5ca 100644
+--- a/include/config.h
++++ b/include/config.h
+@@ -1,5 +1,11 @@
+ #pragma once
+ 
++/* M5StickS3 port (ESP32-S3-PICO-1-N8R8): SWS on G5, RST on G6 (HAT2 header,
++ * next to GND). The StickS3 uses G11/G12 (buttons), G14-G18 (audio), G21 and
++ * G38-G41/G45 (LCD), G42/G46 (IR), G47/G48 (PMIC I2C) and G33-G37 (octal
++ * PSRAM), so every other function below is moved to the free HAT2/Grove pins
++ * (G1-G4, G7-G10) and SD / SPI flash are no longer started at boot. */
++
+ /* =============================================================================
+  * Konfiguracja pinów programatora SWS (Telink TLSR825x).
+  *
+@@ -32,16 +38,16 @@
+  */
+ 
+ // SWS (jednoprzewodowy interfejs programowania) - linia danych.
+-#define SWS_PIN 42
++#define SWS_PIN 5
+ 
+ // Reset modułu TLSR8258. Sterowany jako otwarty dren (tylko LOW / high-Z).
+-#define RST_PIN 41
++#define RST_PIN 6
+ 
+ // UART celu (czujnik Tuya / dowolne urządzenie 3,3 V TTL).
+ // UART_TX = wyjście ESP32 -> RX układu, UART_RX = wejście ESP32 -> TX układu.
+ // Piny STAŁE - nie dzielone z niczym innym.
+-#define UART_TX_PIN 17
+-#define UART_RX_PIN 18
++#define UART_TX_PIN 1
++#define UART_RX_PIN 2
+ 
+ /* =============================================================================
+  * RS485 (półdupleks, przez transceiver MAX485/SN75176 - NIE bezpośrednio!).
+@@ -53,9 +59,9 @@
+  * DE/RE = kierunek: HIGH = nadawanie, LOW = odbiór.
+  * =============================================================================
+  */
+-#define RS485_TX_PIN 33
+-#define RS485_RX_PIN 34
+-#define RS485_DE_PIN 35
++#define RS485_TX_PIN 7
++#define RS485_RX_PIN 8
++#define RS485_DE_PIN 4
+ 
+ /* =============================================================================
+  * Karta microSD (modul Catalex, interfejs SPI) - OSOBNY, drugi kontroler SPI
+@@ -72,10 +78,10 @@
+  *      GND                 ------> GND
+  * =============================================================================
+  */
+-#define SD_SCK_PIN   14
+-#define SD_MISO_PIN  15
+-#define SD_MOSI_PIN  16
+-#define SD_CS_PIN    21
++#define SD_SCK_PIN   7
++#define SD_MISO_PIN  8
++#define SD_MOSI_PIN  9
++#define SD_CS_PIN    10
+ 
+ /* =============================================================================
+  * SPI (zewnętrzna kość flash 25xx / klips SOIC-8).
+@@ -90,9 +96,9 @@
+  * Prędkość 2 MHz jest bezpieczna przy dłuższych przewodach od klipsa.
+  * =============================================================================
+  */
+-#define SPI_SCK_PIN   12
+-#define SPI_MISO_PIN  13
+-#define SPI_MOSI_PIN  11
++#define SPI_SCK_PIN   7
++#define SPI_MISO_PIN  8
++#define SPI_MOSI_PIN  9
+ #define SPI_CS_PIN    10
+ #define SPI_SPEED_HZ  2000000
+ 
+@@ -161,8 +167,8 @@
+  * Po podłączeniu klienta programator sam wciska układ w tryb bootloadera.
+  * =============================================================================
+  */
+-#define ESP_IO0_PIN 5
+-#define ESP_EN_PIN  6
++#define ESP_IO0_PIN 7
++#define ESP_EN_PIN  8
+ #define ESP_BRIDGE_PORT 3232
+ 
+ /* =============================================================================
+diff --git a/platformio.ini b/platformio.ini
+index d63895e..ab22092 100644
+--- a/platformio.ini
++++ b/platformio.ini
+@@ -39,3 +39,24 @@ lib_deps =
+ 
+ build_flags =
+     -DCORE_DEBUG_LEVEL=0
++
++; ==============================================================================
++; M5StickS3 (ESP32-S3-PICO-1-N8R8). SWS = G5, RST = G6 on the HAT2 header.
++; Console on the native USB-C (CDC), no CH343: upload and monitor on
++; /dev/cu.usbmodem*.
++; ==============================================================================
++
++[env:m5sticks3]
++platform = espressif32 @ ^6.7.0
++board = m5stack-sticks3
++framework = arduino
++monitor_speed = 115200
++upload_speed = 921600
++lib_deps =
++    paulstoffregen/OneWire @ ^2.3.8
++
++build_flags =
++    -DCORE_DEBUG_LEVEL=0
++    -DBOARD_M5STICKS3
++    -DARDUINO_USB_MODE=1
++    -DARDUINO_USB_CDC_ON_BOOT=1
+diff --git a/src/main.cpp b/src/main.cpp
+index 80fc295..27069b6 100644
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -491,7 +491,7 @@ static void cmdVscan() {
+ 
+ /* --- PWM: prosty generator na wolnym pinie ---------------------------------- */
+ static bool pwmPinAllowed(uint32_t pin) {
+-    static const uint32_t freePins[] = {1, 2, 7, 36, 37, 38, 39, 40, 47, 48};
++    static const uint32_t freePins[] = {1, 2, 3, 4, 7, 8, 9, 10};
+     for (uint32_t i = 0; i < sizeof(freePins) / sizeof(freePins[0]); i++) {
+         if (freePins[i] == pin) return true;
+     }
+@@ -2744,6 +2744,8 @@ void dispatch(char *line) {
+ 
+ /* --- setup / loop ------------------------------------------------------------ */
+ void setup() {
++    /* USB CDC RX buffer defaults to 256 B: WRITE sends 512 B blocks. */
++    Serial.setRxBufferSize(4096);
+     Serial.begin(115200);
+     delay(200);
+ 
+@@ -2760,6 +2762,7 @@ void setup() {
+     g_out->print(" us (zmien komenda UNIT)\r\n");
+     g_out->print("Uzyj SWSTEST aby sprawdzic lacze z ukladem.\r\n\r\n");
+ 
++#ifndef BOARD_M5STICKS3
+     spiFlashBegin();
+     g_out->print("SPI flash: gotowy (SCK=");
+     g_out->print(SPI_SCK_PIN);
+@@ -2770,10 +2773,12 @@ void setup() {
+     g_out->print(" CS=");
+     g_out->print(SPI_CS_PIN);
+     g_out->print("). Komenda SPI = wykryj kosc.\r\n\r\n");
++#endif
+     g_out->print("PSRAM: ");
+     g_out->print((unsigned)ESP.getPsramSize());
+     g_out->print(" bajtow\r\n\r\n");
+ 
++#ifndef BOARD_M5STICKS3
+     if (sdCardBegin()) {
+         g_out->print("SD: ");
+         g_out->print(sdCardTypeName());
+@@ -2783,6 +2788,7 @@ void setup() {
+     } else {
+         g_out->print("SD: brak karty (komenda SD = ponow wykrycie)\r\n");
+     }
++#endif
+     g_out->print("\r\n");
+ 
+     webuiSetup();
+diff --git a/src/sws_master.cpp b/src/sws_master.cpp
+index 447842c..f33b872 100644
+--- a/src/sws_master.cpp
++++ b/src/sws_master.cpp
+@@ -47,6 +47,12 @@
+ #define SWS_OUT_CLR  (SWS_PIN >= 32 ? S3_GPIO_OUT1_W1TC : S3_GPIO_OUT_W1TC)
+ #define SWS_IN       (SWS_PIN >= 32 ? S3_GPIO_IN1 : S3_GPIO_IN)
+ 
++/* Bit timing is done with busy-wait loops, so an interrupt (RTOS tick, USB
++ * CDC, Wi-Fi) landing inside a byte stretches it. On reads that showed up as
++ * ~1 % of bytes with bit 0 read as 0. Each SWS byte now runs with interrupts
++ * masked on this core (<= ~200 us at a time). */
++static portMUX_TYPE s_swsMux = portMUX_INITIALIZER_UNLOCKED;
++
+ static uint32_t s_unitCyc   = 960;  /* 4 us @ 240 MHz */
+ static uint32_t s_unitUs    = 4;
+ static uint32_t s_failAddr  = 0xFFFFFFFFu;
+@@ -105,9 +111,11 @@ static inline void IRAM_ATTR swsBit(int b) {
+ 
+ /* 10 bitow SWS = [cmd][d7..d0][0] */
+ static void IRAM_ATTR swsByte(uint8_t v, int cmd) {
++    portENTER_CRITICAL(&s_swsMux);
+     swsBit(cmd);
+     for (int i = 7; i >= 0; --i) swsBit((v >> i) & 1);
+     swsBit(0);
++    portEXIT_CRITICAL(&s_swsMux);
+ }
+ 
+ /* Pojedyncza jednostka LOW + zwolnienie - tym master "zadaje pytanie"
+@@ -206,7 +214,9 @@ bool swsReadReg(uint32_t addr, uint8_t *out, size_t n) {
+ 
+     for (size_t i = 0; i < n; i++) {
+         bool edgeVisible = false;
++        bool ok;
+ 
++        portENTER_CRITICAL(&s_swsMux);
+         if (i == 0) {
+             /* Ostatni bit bajtu RW_ID to juz 1 jednostka LOW + 4 HIGH, czyli
+              * spelnia warunek startu transmisji slave'a. Sprawdzamy, czy slave
+@@ -220,15 +230,19 @@ bool swsReadReg(uint32_t addr, uint8_t *out, size_t n) {
+             swsReadTrigger();
+         }
+ 
+-        if (!swsReadByte(&out[i], edgeVisible)) {
++        ok = swsReadByte(&out[i], edgeVisible);
++        if (ok) {
++            /* Terminator bajtu: jedna jednostka LOW, potem zwolnienie szyny. */
++            waitHigh(s_unitCyc * 12);
++            if (waitLow(s_unitCyc * 20)) waitHigh(s_unitCyc * 20);
++        }
++        portEXIT_CRITICAL(&s_swsMux);
++
++        if (!ok) {
+             s_failAddr = addr + (uint32_t)i;
+             swsEndFrame();
+             return false;
+         }
+-
+-        /* Terminator bajtu: jedna jednostka LOW, potem zwolnienie szyny. */
+-        waitHigh(s_unitCyc * 12);
+-        if (waitLow(s_unitCyc * 20)) waitHigh(s_unitCyc * 20);
+     }
+ 
+     swsEndFrame();
+diff --git a/src/webui.cpp b/src/webui.cpp
+index 0ecdc7b..9960f7c 100644
+--- a/src/webui.cpp
++++ b/src/webui.cpp
+@@ -369,7 +369,7 @@ static void i2cBegin() {
+ 
+ /* ------------------------------------------------------------------------- */
+ /* GPIO — wolne piny do ręcznego sterowania. */
+-static const int gpioPins[] = {1, 2, 7, 36, 37, 38, 39, 40, 47, 48};
++static const int gpioPins[] = {1, 2, 3, 4, 7, 8, 9, 10};
+ #define GPIO_NUM ((int)(sizeof(gpioPins) / sizeof(gpioPins[0])))
+ 
+ static bool gpioInList(int pin) {
+@@ -940,8 +940,8 @@ Gdy esptool otworzy port, programator sam wciśnie cel w bootloader i zmostkuje
+ <div class="row">
+ <button onclick="run('MEMTEST')">MEMTEST</button>
+ <button onclick="run('MEMTEST 2048')">MEMTEST 2MB</button>
+-<button onclick="run('CAP 42 500000')">CAP SWS (0.5M)</button>
+-<button onclick="run('CAP 42 2000000')">CAP SWS (2M)</button>
++<button onclick="run('CAP 5 500000')">CAP SWS (0.5M)</button>
++<button onclick="run('CAP 5 2000000')">CAP SWS (2M)</button>
+ <button onclick="run('OSC 4 2000')">OSC 1-Wire</button>
+ <button onclick="run('OSC 8 2000')">OSC I²C SDA</button>
+ <button onclick="tlsrDump()">⬇ Zrzut flasha TLSR (1 MB)</button>
+@@ -2945,6 +2945,10 @@ void webuiSetup() {
+         WiFi.begin(staSsid.c_str(), staPass.c_str());
+     }
+ 
++    /* Must come first: WebServer::on(uri, method, fn) copies the current upload
++     * handler into each route, so registering it after the routes left every
++     * upload unhandled ("-ERR brak pliku"). */
++    server.onFileUpload(onUpload);
+     server.on("/", HTTP_GET, handleRoot);
+     server.on("/api/status", HTTP_GET, handleStatus);
+     server.on("/api/run", HTTP_POST, handleRun);
+@@ -2992,7 +2996,6 @@ void webuiSetup() {
+     server.on("/api/esp/status", HTTP_GET, handleEspStatus);
+     server.on("/api/esp/boot", HTTP_POST, handleEspBoot);
+     server.on("/api/esp/reset", HTTP_POST, handleEspReset);
+-    server.onFileUpload(onUpload);
+     server.onNotFound(handleNotFound);
+     server.begin();
+     espServer.begin();

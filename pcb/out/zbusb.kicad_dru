@@ -1,0 +1,7 @@
+(version 1)
+
+# JLCPCB 2-layer standard capability (with margin): 0.127 mm track/space,
+# 0.3 mm drill, 0.13 mm via ring, 0.3 mm copper to board edge.
+
+# The ZTU module's bottom (EP and an exposed copper arc) sits on the board: keep
+# front-side tracks and vias out from under its body (rule area in layout.py).

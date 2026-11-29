@@ -1,0 +1,431 @@
+[
+ {
+  "ref": "J1",
+  "value": "USB-C IN",
+  "footprint": "zbusb:TYPE-C-SMD_TYPE-C-6P_1",
+  "lcsc": "C456012",
+  "pins": {
+   "7": "GND",
+   "A12": "GND",
+   "A9": "VBUS_IN",
+   "A5": "CC_IN1",
+   "B5": "CC_IN2",
+   "B9": "VBUS_IN",
+   "B12": "GND"
+  },
+  "near": null
+ },
+ {
+  "ref": "R1",
+  "value": "5.1k",
+  "footprint": "Resistor_SMD:R_0402_1005Metric",
+  "lcsc": "C25905",
+  "pins": {
+   "1": "CC_IN1",
+   "2": "GND"
+  },
+  "near": "J1"
+ },
+ {
+  "ref": "R2",
+  "value": "5.1k",
+  "footprint": "Resistor_SMD:R_0402_1005Metric",
+  "lcsc": "C25905",
+  "pins": {
+   "1": "CC_IN2",
+   "2": "GND"
+  },
+  "near": "J1"
+ },
+ {
+  "ref": "F1",
+  "value": "3A fast",
+  "footprint": "zbusb:F1206",
+  "lcsc": "C14165",
+  "pins": {
+   "1": "VBUS_IN",
+   "2": "VIN"
+  },
+  "near": "J1"
+ },
+ {
+  "ref": "D1",
+  "value": "SMF5.0A",
+  "footprint": "zbusb:SOD-123FL_L2.7-W1.8-LS3.8-RD",
+  "lcsc": "C193402",
+  "pins": {
+   "2": "GND",
+   "1": "VIN"
+  },
+  "near": "F1"
+ },
+ {
+  "ref": "R3",
+  "value": "1R",
+  "footprint": "Resistor_SMD:R_0603_1608Metric",
+  "lcsc": "C22936",
+  "pins": {
+   "1": "VIN",
+   "2": "VIN_DAMP"
+  },
+  "near": "F1"
+ },
+ {
+  "ref": "R4",
+  "value": "1R",
+  "footprint": "Resistor_SMD:R_0603_1608Metric",
+  "lcsc": "C22936",
+  "pins": {
+   "1": "VIN",
+   "2": "VIN_DAMP"
+  },
+  "near": "F1"
+ },
+ {
+  "ref": "C1",
+  "value": "22uF",
+  "footprint": "Capacitor_SMD:C_0805_2012Metric",
+  "lcsc": "C45783",
+  "pins": {
+   "1": "VIN_DAMP",
+   "2": "GND"
+  },
+  "near": "F1"
+ },
+ {
+  "ref": "C2",
+  "value": "22uF",
+  "footprint": "Capacitor_SMD:C_0805_2012Metric",
+  "lcsc": "C45783",
+  "pins": {
+   "1": "VIN_DAMP",
+   "2": "GND"
+  },
+  "near": "F1"
+ },
+ {
+  "ref": "C3",
+  "value": "22uF",
+  "footprint": "Capacitor_SMD:C_0805_2012Metric",
+  "lcsc": "C45783",
+  "pins": {
+   "1": "VIN_DAMP",
+   "2": "GND"
+  },
+  "near": "F1"
+ },
+ {
+  "ref": "U1",
+  "value": "AP22811A",
+  "footprint": "zbusb:SOT-25-5_L3.0-W1.6-P0.95-LS2.8-BL",
+  "lcsc": "C3001660",
+  "pins": {
+   "5": "VIN",
+   "4": "SW_EN",
+   "2": "GND",
+   "1": "VOUT"
+  },
+  "near": null
+ },
+ {
+  "ref": "C4",
+  "value": "100nF",
+  "footprint": "Capacitor_SMD:C_0402_1005Metric",
+  "lcsc": "C1525",
+  "pins": {
+   "1": "VIN",
+   "2": "GND"
+  },
+  "near": "U1"
+ },
+ {
+  "ref": "R5",
+  "value": "100k",
+  "footprint": "Resistor_SMD:R_0402_1005Metric",
+  "lcsc": "C25741",
+  "pins": {
+   "1": "SW_EN",
+   "2": "GND"
+  },
+  "near": "U1"
+ },
+ {
+  "ref": "J2",
+  "value": "USB-C OUT",
+  "footprint": "zbusb:TYPE-C-SMD_TYPE-C-6P_1",
+  "lcsc": "C456012",
+  "pins": {
+   "7": "GND",
+   "A12": "GND",
+   "A9": "VOUT",
+   "A5": "CC_OUT1",
+   "B5": "CC_OUT2",
+   "B9": "VOUT",
+   "B12": "GND"
+  },
+  "near": null
+ },
+ {
+  "ref": "R6",
+  "value": "56k",
+  "footprint": "Resistor_SMD:R_0402_1005Metric",
+  "lcsc": "C25796",
+  "pins": {
+   "1": "CC_OUT1",
+   "2": "VOUT"
+  },
+  "near": "J2"
+ },
+ {
+  "ref": "R7",
+  "value": "56k",
+  "footprint": "Resistor_SMD:R_0402_1005Metric",
+  "lcsc": "C25796",
+  "pins": {
+   "1": "CC_OUT2",
+   "2": "VOUT"
+  },
+  "near": "J2"
+ },
+ {
+  "ref": "J3",
+  "value": "USB-A OUT",
+  "footprint": "zbusb:USB-A-SMD_BX-TYPE-A-MWT4P",
+  "lcsc": "C18077687",
+  "pins": {
+   "6": "GND",
+   "5": "GND",
+   "4": "GND",
+   "3": "USBA_DCP",
+   "2": "USBA_DCP",
+   "1": "VOUT"
+  },
+  "near": null
+ },
+ {
+  "ref": "C5",
+  "value": "10uF",
+  "footprint": "Capacitor_SMD:C_0603_1608Metric",
+  "lcsc": "C96446",
+  "pins": {
+   "1": "VOUT",
+   "2": "GND"
+  },
+  "near": "J2"
+ },
+ {
+  "ref": "C6",
+  "value": "10uF",
+  "footprint": "Capacitor_SMD:C_0603_1608Metric",
+  "lcsc": "C96446",
+  "pins": {
+   "1": "VOUT",
+   "2": "GND"
+  },
+  "near": "J3"
+ },
+ {
+  "ref": "D2",
+  "value": "SMF5.0A",
+  "footprint": "zbusb:SOD-123FL_L2.7-W1.8-LS3.8-RD",
+  "lcsc": "C193402",
+  "pins": {
+   "2": "GND",
+   "1": "VOUT"
+  },
+  "near": "J3"
+ },
+ {
+  "ref": "U2",
+  "value": "XC6206 3.3V",
+  "footprint": "zbusb:SOT-23-3_L2.9-W1.6-P1.90-LS2.8-BR",
+  "lcsc": "C5446",
+  "pins": {
+   "1": "GND",
+   "3": "VIN",
+   "2": "+3V3"
+  },
+  "near": null
+ },
+ {
+  "ref": "C7",
+  "value": "1uF",
+  "footprint": "Capacitor_SMD:C_0402_1005Metric",
+  "lcsc": "C52923",
+  "pins": {
+   "1": "VIN",
+   "2": "GND"
+  },
+  "near": "U2"
+ },
+ {
+  "ref": "C8",
+  "value": "1uF",
+  "footprint": "Capacitor_SMD:C_0402_1005Metric",
+  "lcsc": "C52923",
+  "pins": {
+   "1": "+3V3",
+   "2": "GND"
+  },
+  "near": "U2"
+ },
+ {
+  "ref": "U3",
+  "value": "ZTU",
+  "footprint": "zbusb:WIRELM-SMD_ZTU",
+  "lcsc": "C2897599",
+  "pins": {
+   "2": "LED_NET",
+   "4": "SWS",
+   "5": "LED_ON",
+   "6": "BTN",
+   "13": "GND",
+   "14": "+3V3",
+   "15": "UART_TX",
+   "16": "UART_RX",
+   "18": "RST",
+   "19": "SW_EN"
+  },
+  "near": null
+ },
+ {
+  "ref": "C9",
+  "value": "10uF",
+  "footprint": "Capacitor_SMD:C_0603_1608Metric",
+  "lcsc": "C96446",
+  "pins": {
+   "1": "+3V3",
+   "2": "GND"
+  },
+  "near": "U2"
+ },
+ {
+  "ref": "C10",
+  "value": "100nF",
+  "footprint": "Capacitor_SMD:C_0402_1005Metric",
+  "lcsc": "C1525",
+  "pins": {
+   "1": "+3V3",
+   "2": "GND"
+  },
+  "near": "U2"
+ },
+ {
+  "ref": "SW1",
+  "value": "BUTTON",
+  "footprint": "zbusb:SW-SMD_4P-L5.1-W5.1-P3.70-LS6.5-TL_H1.5",
+  "lcsc": "C318884",
+  "pins": {
+   "2": "BTN",
+   "1": "BTN",
+   "4": "GND",
+   "3": "GND"
+  },
+  "near": null
+ },
+ {
+  "ref": "R8",
+  "value": "10k",
+  "footprint": "Resistor_SMD:R_0402_1005Metric",
+  "lcsc": "C25744",
+  "pins": {
+   "1": "BTN",
+   "2": "+3V3"
+  },
+  "near": "SW1"
+ },
+ {
+  "ref": "R9",
+  "value": "1k",
+  "footprint": "Resistor_SMD:R_0402_1005Metric",
+  "lcsc": "C11702",
+  "pins": {
+   "1": "LED_NET",
+   "2": "LED_NET_A"
+  },
+  "near": "SW1"
+ },
+ {
+  "ref": "LED1",
+  "value": "LED_NET",
+  "footprint": "zbusb:LED-SMD_L1.6-W0.8-R-RD",
+  "lcsc": "C2286",
+  "pins": {
+   "2": "GND",
+   "1": "LED_NET_A"
+  },
+  "near": "SW1"
+ },
+ {
+  "ref": "R10",
+  "value": "1k",
+  "footprint": "Resistor_SMD:R_0402_1005Metric",
+  "lcsc": "C11702",
+  "pins": {
+   "1": "LED_ON",
+   "2": "LED_ON_A"
+  },
+  "near": "SW1"
+ },
+ {
+  "ref": "LED2",
+  "value": "LED_ON",
+  "footprint": "zbusb:LED-SMD_L1.6-W0.8-R-RD",
+  "lcsc": "C2286",
+  "pins": {
+   "2": "GND",
+   "1": "LED_ON_A"
+  },
+  "near": "SW1"
+ },
+ {
+  "ref": "J4",
+  "value": "PROG",
+  "footprint": "Connector_PinHeader_2.54mm:PinHeader_2x03_P2.54mm_Vertical",
+  "lcsc": "",
+  "pins": {
+   "1": "GND",
+   "2": "+3V3",
+   "3": "SWS",
+   "4": "RST",
+   "5": "UART_TX",
+   "6": "UART_RX"
+  },
+  "near": null
+ },
+ {
+  "ref": "R11",
+  "value": "10k",
+  "footprint": "Resistor_SMD:R_0402_1005Metric",
+  "lcsc": "C25744",
+  "pins": {
+   "1": "RST",
+   "2": "+3V3"
+  },
+  "near": "J4"
+ },
+ {
+  "ref": "H1",
+  "value": "TOOLING",
+  "footprint": "zbusb:JLC_ToolingHole_1.152mm",
+  "lcsc": "",
+  "pins": {},
+  "near": null
+ },
+ {
+  "ref": "H2",
+  "value": "TOOLING",
+  "footprint": "zbusb:JLC_ToolingHole_1.152mm",
+  "lcsc": "",
+  "pins": {},
+  "near": null
+ },
+ {
+  "ref": "H3",
+  "value": "TOOLING",
+  "footprint": "zbusb:JLC_ToolingHole_1.152mm",
+  "lcsc": "",
+  "pins": {},
+  "near": null
+ }
+]
