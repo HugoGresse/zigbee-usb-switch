@@ -17,8 +17,8 @@ SolidCraft (`zbusb-enclosure.sc`, every key size is a named parameter).
 | Part | Bounding box (print orientation) | Volume |
 |---|---|---|
 | Base | 50.1 × 34.6 × 9.7 mm | 5.12 cm³ |
-| Lid | 50.1 × 34.6 × 9.2 mm | 4.45 cm³ |
-| Assembled | 50.1 × 34.6 × 14.3 mm | 9.57 cm³ |
+| Lid | 50.1 × 34.6 × 10.2 mm | 4.85 cm³ |
+| Assembled | 50.1 × 34.6 × 15.3 mm | 9.96 cm³ |
 
 ## Print
 
@@ -26,12 +26,13 @@ SolidCraft (`zbusb-enclosure.sc`, every key size is a named parameter).
 - 0.4 mm nozzle, 0.2 mm layers, 3 perimeters, 20 % infill.
 - **No supports.** Base upright; lid as exported (upside down). Every opening is
   either open at the top in that orientation or a small bridge (USB-C slots,
-  snap grooves).
+  snap grooves). The J4 pocket in the lid opens upward when printed.
 
 ## Assemble
 
-1. J4 must be bare (no header fitted): the lid is closed there and a 2.54 mm
-   header (8.5 mm tall) would not fit under it. Flashing is done before boxing.
+1. A soldered 2.54 mm header on J4 (any pins of the 2×3, long side up, pins
+   up to 8.5 mm above the PCB) fits under the closed lid; see "J4 headroom".
+   Flashing still needs the lid off.
 2. Drop the board into the base, components up, USB-C input to the left wall.
    It rests on a 1 mm ledge along the edges (no ledge under the antenna notch).
 3. Press the lid on (button side over the button). Two half-round beads on the
@@ -42,6 +43,25 @@ SolidCraft (`zbusb-enclosure.sc`, every key size is a named parameter).
 The button is pressed through a flexure tab in the lid (0.6 mm U-slot, tab
 thinned to 1.2 mm) with a 3 mm plunger stopping 0.3 mm above the switch.
 The NET and ON LEDs each show through a 1.5 mm hole beside the tab.
+
+## J4 headroom
+
+The lid underside has a 6.58 × 9.12 mm pocket, 0.8 mm deep, over J4. That is the
+2×3 header body (5.08 × 7.62 mm) plus 0.75 mm on each side. It leaves 0.8 mm
+of lid top (`j4_skin`), so the top is not cut through. To make the pocket
+1.8 mm deeper than the first design (`j4_extra`), the whole lid ceiling went up
+by `j4_raise` = `j4_extra` − `top_t` + `j4_skin` = 1.0 mm. The case is 1 mm
+taller than the first version.
+
+| Height above PCB top | First version | Now |
+|---|---|---|
+| Lid ceiling (everywhere) | 7.5 mm | 8.5 mm |
+| Pocket ceiling over J4 | 7.5 mm | 9.3 mm |
+
+8.5 mm header pins clear the pocket ceiling by 0.8 mm. Their tails (3 mm under
+the body, so 1.4 mm below the PCB) clear the base floor by 0.6 mm, so the base
+is unchanged. The six clamp posts stay. The nearest one, PostTM, ends 0.5 mm
+short of the pocket edge, and the posts simply got 1 mm longer.
 
 ## Design notes
 
@@ -66,13 +86,17 @@ The NET and ON LEDs each show through a 1.5 mm hole beside the tab.
 
 ## Verified in SolidCraft
 
-- Volumes after each stage matched the hand-computed values (9567.71 mm³).
+- Volumes after each stage matched the hand-computed values (first version
+  9567.71 mm³; J4 pocket −48.01 mm³ as computed; now 9964.13 mm³).
 - Interference check with a proxy board (PCB with notch, J1/J2/J3, their legs,
   SW1, ZTU + shield): the only overlap is the intended 0.1 mm post squeeze on
-  the PCB (7.26 mm³, as computed); base and lid do not overlap.
+  the PCB (7.26 mm³, as computed); base and lid do not overlap. Re-run with a
+  full 2×3 header proxy on J4 (body 2.5 mm, 0.64 mm pins from 1.4 mm below
+  the PCB to 8.5 mm above it): the header touches neither base nor lid.
 - `body_topology`: USB-C slot arcs centred at y 8.5 / 22.8, z 6.81 (PCB top
   5.2 + 1.61); plunger axis at (4.2, 20.9) = SW1; LED holes at
   (4.315, 24.9) / (4.315, 16.9) = LED1 / LED2.
-- Rebuilds without errors with `wall` 2.2, `comp_h` 7.6, `under` 2.5.
+- Rebuilds without errors with `wall` 2.2, `comp_h` 7.6, `under` 2.5, and with
+  `j4_extra` 2.5, `top_t` 2.
 
 Not yet test-printed.
