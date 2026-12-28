@@ -1,0 +1,30 @@
+name: Problem with a board or the build
+description: Something does not work as documented
+labels:
+  - bug
+body:
+  - type: dropdown
+    id: step
+    attributes:
+      label: Where does it go wrong?
+      options:
+        - Ordering or assembly
+        - Flashing
+        - Pairing
+        - Using the switch
+        - Enclosure
+        - Reproducing the files (make verify)
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens, and what did you expect?
+      description: For flashing, include the adapter, its measured TXD voltage, the NET LED's behaviour and the script's output.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Board revision, or commit of this repository
+      placeholder: rev A

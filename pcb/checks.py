@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Design-intent checks on out/parts.json (the circuit as built by circuit.py).
 
 Generic ERC cannot judge these because the LCSC symbols carry no pin types.
@@ -41,7 +42,7 @@ def ref(name):
 
 
 def between(net_a, net_b, kind="Resistor"):
-    return [part for part in PARTS if part["footprint"].split(":")[1].startswith(("R_" if kind == "Resistor" else "C_"))
+    return [part for part in PARTS if part["footprint"].split(":")[1].startswith("R_" if kind == "Resistor" else "C_")
             and sorted(part["pins"].values()) == sorted([net_a, net_b])]
 
 

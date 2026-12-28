@@ -1,0 +1,50 @@
+name: quality
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scripts:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: install the tools
+        run: pip install --quiet -r requirements-dev.txt -r firmware/requirements.txt
+      - name: run pre-commit
+        run: pre-commit run --all-files --show-diff-on-failure
+      - name: run the unit tests
+        run: pytest -q tests
+      - name: download the pinned firmware
+        run: python firmware/fetch.py
+
+  board:
+    runs-on: ubuntu-24.04
+    container:
+      image: kicad/kicad:10.0.7@sha256:3224d1bf143185ecc1bd3a1082a36f37f0f4e59d707983a16515a845e3737fc6
+      options: --user root
+    steps:
+      - name: check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: install ngspice and the Python environment
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq ngspice python3-venv
+          python3 -m venv .venv
+          .venv/bin/pip install --quiet -r pcb/requirements.txt
+      - name: verify that the fabrication files are sound and reproducible
+        run: .venv/bin/python pcb/verify.py

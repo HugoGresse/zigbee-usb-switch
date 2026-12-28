@@ -1,12 +1,10 @@
-.venv/
-__pycache__/
 circuit.erc
 circuit.log
 circuit_sklib.py
+fp-info-cache
 out/zbusb_placed.*
 out/*.dsn
 out/*.ses
 out/*.kicad_prl
 out/fab/gerbers/
 out/fab/positions.csv
-out/firmware/

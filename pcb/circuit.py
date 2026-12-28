@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Zigbee USB switch rev A: the circuit, as code.
 
 USB-C in (5 V sink) -> 3 A fuse -> VIN -> AP22811A load switch (2.2 A minimum
@@ -10,22 +11,22 @@ tuya-zigbee-switch firmware, drives the load switch enable. Its pinout matches
 that firmware's "ZTU dev board 2" build (`TUYA;DEV-ZTU2;LD7;SA0u;RC1;IB6;M;`):
 network LED on D7, button on A0, output ("relay") on C1, output-state LED on B6.
 
-Run with the project venv: `.venv/bin/python circuit.py` -> ERC,
+Run with the project venv: `../.venv/bin/python circuit.py` -> ERC,
 `out/zbusb.net` (KiCad netlist) and `out/parts.json` (layout input).
 """
 
 import json
-import os
 from pathlib import Path
 
 from skidl import ERC, KICAD9, Net, Part, generate_netlist, lib_search_paths, set_default_tool
 
+from kicad_paths import kicad_share
+
 HERE = Path(__file__).parent
-KICAD_SHARE = Path(os.environ.get("KICAD_SHARE", Path.home() / "Applications/KiCad/KiCad.app/Contents/SharedSupport"))
 OUT = HERE / "out"
 
 set_default_tool(KICAD9)
-lib_search_paths[KICAD9] += [str(KICAD_SHARE / "symbols"), str(HERE / "lib")]
+lib_search_paths[KICAD9] += [str(kicad_share() / "symbols"), str(HERE / "lib")]
 
 R0402 = "Resistor_SMD:R_0402_1005Metric"
 R0603 = "Resistor_SMD:R_0603_1608Metric"

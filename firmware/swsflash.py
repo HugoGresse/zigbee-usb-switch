@@ -1,57 +1,28 @@
-"""Flash a TLSR825x image through the SWS Programmer USB console, then read it back.
+# SPDX-License-Identifier: MIT
+"""Flashes a TLSR825x image through the M5StickS3 SWS programmer, then reads it back.
 
-Usage: python3 -I -u swsflash.py <image.bin> [--verify-only]
-Needs pyserial. Talks to an M5StickS3 running the SwsProgrammer port
-(sticks3-port.patch) on /dev/cu.usbmodem*. Writes at address 0, reads the
-whole image back, compares it with the file, then resets the target.
+Usage: python3 firmware/swsflash.py <image.bin> [--verify-only] [--port PORT]
+Writes at address 0, reads the whole image back, compares it with the file, then
+resets the target. The StickS3 runs the port in firmware/sticks3-programmer.
 
-Protocol (SwsProgrammer main.cpp): "WRITE <size> 0" -> "+READY", then 512-byte
-blocks, each acknowledged by "+OK <next addr hex>", then "+DONE".
-"READ <addr> <len>" -> "+DATA <len>\r\n" + raw bytes. Commands end in "\r" only.
+Protocol: "WRITE <size> 0" -> "+READY", then 512-byte blocks, each acknowledged by
+"+OK <next address>", then "+DONE". "READ <address> <length>" -> "+DATA <length>" and
+raw bytes. Commands end in "\\r" only.
 """
-import glob
+
+import argparse
 import hashlib
-import json
-import os
 import sys
 import time
+from pathlib import Path
 
 import serial
 
-TOOL = "swsflash"
+from progress import Progress
+from sws_console import open_console
 
-PROGRESS_FILE = "/tmp/board-flash-progress.json"
-_progress_started = time.time() * 1000
-
-
-def progress(phase: str, done: int, total: int, message: str = "") -> None:
-    """Rewrite PROGRESS_FILE for the Claude Code board-flash-progress mod."""
-    now = time.time() * 1000
-    state = {"tool": TOOL, "phase": phase, "done": done, "total": total,
-             "startedAt": _progress_started, "updatedAt": now, "message": message}
-    tmp = PROGRESS_FILE + ".tmp"
-    try:
-        with open(tmp, "w") as f:
-            json.dump(state, f)
-        os.replace(tmp, PROGRESS_FILE)
-    except OSError:
-        pass
-
+progress = Progress("swsflash")
 BLOCK = 512
-
-
-def open_port() -> serial.Serial:
-    ports = glob.glob("/dev/cu.usbmodem*")
-    if not ports:
-        sys.exit("no /dev/cu.usbmodem* port: plug in and switch on the StickS3")
-    s = serial.Serial()
-    s.port, s.baudrate, s.timeout = ports[0], 115200, 0.2
-    s.dtr = False
-    s.rts = False
-    s.open()
-    time.sleep(0.3)
-    s.read(100000)
-    return s
 
 
 def read_line(s: serial.Serial, timeout: float) -> str:
@@ -94,7 +65,7 @@ def write(s: serial.Serial, data: bytes) -> None:
             s.flush()
             time.sleep(0.003)
         line = wait_for(s, ("+OK",), 60) if off + BLOCK < len(data) else wait_for(s, ("+DONE",), 60)
-        progress("write", min(off + BLOCK, len(data)), len(data))
+        progress.report("write", min(off + BLOCK, len(data)), len(data))
         if off % (BLOCK * 32) == 0:
             print(f"  {off + BLOCK:>7}/{len(data)} B  {time.time() - t0:5.1f} s  ({line})")
     print(f"write done in {time.time() - t0:.1f} s")
@@ -108,21 +79,26 @@ def read_back(s: serial.Serial, length: int) -> bytes:
     end = time.time() + 600
     while len(out) < length and time.time() < end:
         out += s.read(min(4096, length - len(out)))
-        progress("verify", len(out), length)
+        progress.report("verify", len(out), length)
     return out
 
 
 def main() -> None:
-    image = open(sys.argv[1], "rb").read()
-    progress("connect", 0, len(image))
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("image", type=Path)
+    parser.add_argument("--verify-only", action="store_true", help="only read back and compare")
+    parser.add_argument("--port", help="serial port (default: the only ESP32-S3 USB port)")
+    options = parser.parse_args()
+    image = options.image.read_bytes()
+    progress.report("connect", 0, len(image))
     try:
-        s = open_port()
-        if "--verify-only" not in sys.argv:
+        s = open_console(options.port)
+        if not options.verify_only:
             write(s, image)
             time.sleep(1)
         got = read_back(s, len(image))
     except BaseException as err:
-        progress("failed", 0, len(image), f"{type(err).__name__}: {err}"[:120])
+        progress.report("failed", 0, len(image), f"{type(err).__name__}: {err}"[:120])
         raise
     bad = [i for i in range(min(len(got), len(image))) if got[i] != image[i]]
     print(f"read back {len(got)} B, sha256 image {hashlib.sha256(image).hexdigest()[:16]}"
@@ -131,9 +107,9 @@ def main() -> None:
     if bad:
         print("first differences:", [(hex(i), hex(image[i]), hex(got[i])) for i in bad[:10]])
     if ok:
-        progress("done", len(image), len(image), f"{len(image)} B, read-back identical")
+        progress.report("done", len(image), len(image), f"{len(image)} B, read-back identical")
     else:
-        progress("failed", len(got), len(image), f"{len(bad)} bytes differ")
+        progress.report("failed", len(got), len(image), f"{len(bad)} bytes differ")
     if ok:
         s.read(100000)
         s.write(b"RESET\r")

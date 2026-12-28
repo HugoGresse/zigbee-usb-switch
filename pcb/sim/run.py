@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Power-path scenarios for the rev A board, simulated with ngspice.
 
 Each scenario drives the input (a USB charger behind a cable), the load switch
@@ -35,7 +36,8 @@ def pwl(*points):
 
 
 def charger(volts=5.1, at=1e-3, cable_l="1u", cable_r=0.05, r_src=0.03):
-    """A charger already at `volts`, its cable plugged in at `at` seconds (contact closes in 100 ns; 1 nF of connector and pad capacitance).
+    """A charger already at `volts`, its cable plugged in at `at` seconds (contact closes in 100 ns;
+    1 nF of connector and pad capacitance).
     1 m of USB-C cable: ~1 uH loop inductance; 50 mohm round trip is a short, thick (worst-ringing) cable."""
     return (f"V_src src 0 {volts}\nR_src src src_r {r_src}\n"
             f"S_plug src_r cab plug 0 SPLUG\nV_plug plug 0 {pwl((0, 0), (at, 0), (at + 100e-9, 1))}\n"

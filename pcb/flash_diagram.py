@@ -1,12 +1,11 @@
+# SPDX-License-Identifier: MIT
 """Draws out/j4-flashing.png: where J4 is on the board and how to wire a USB-UART adapter to it.
 
 Geometry (outline, every pad, J4 pin numbers and nets) is read from out/zbusb.kicad_pcb by
-KiCad's own Python, so the picture follows the real layout. Run with the project venv:
-    .venv/bin/python flash_diagram.py
+KiCad's own Python, so the picture follows the real layout. Run with the project venv.
 """
 
 import json
-import os
 import subprocess
 from pathlib import Path
 
@@ -16,9 +15,9 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import Circle, FancyBboxPatch, Polygon, Rectangle
 
+from kicad_paths import kicad_python
+
 HERE = Path(__file__).parent
-KICAD_APP = Path(os.environ.get("KICAD_APP", Path.home() / "Applications/KiCad/KiCad.app"))
-KICAD_PYTHON = KICAD_APP / "Contents/Frameworks/Python.framework/Versions/3.9/bin/python3"
 OUT = HERE / "out" / "j4-flashing.png"
 
 DUMP = r"""
@@ -56,13 +55,13 @@ WIRING = {
     "2": ("3V3", "3V3", "#d62828", False),
     "3": ("SWS", "TXD", "#2a9d8f", True),
     "4": ("RST", "RTS", "#3a86ff", True),
-    "5": ("UART_TX", "RXD (optional)", "#9b5de5", None),
+    "5": ("UART_TX", "-", "#888888", False),
     "6": ("UART_RX", "-", "#888888", False),
 }
 
 
 def geometry():
-    text = subprocess.run([str(KICAD_PYTHON), "-c", DUMP], cwd=HERE, capture_output=True, text=True, check=True)
+    text = subprocess.run([str(kicad_python()), "-c", DUMP], cwd=HERE, capture_output=True, text=True, check=True)
     return json.loads(text.stdout.strip().splitlines()[-1])
 
 
@@ -133,20 +132,21 @@ def zoom_view(ax, geo):
     j4 = {p["num"]: p for p in geo["pads"] if p["ref"] == "J4"}
     x0, y0 = j4["1"]["x"], j4["1"]["y"]
     pitch = j4["3"]["y"] - y0
-    ax.add_patch(Rectangle((x0 - 2.3, y0 - 2.3), pitch + 7.5, 2 * pitch + 4.6, color=BOARD, zorder=1))
+    ax.add_patch(Rectangle((x0 - 3.6, y0 - 2.3), pitch + 8.8, 2 * pitch + 4.6, color=BOARD, zorder=1))
     for num, pad in j4.items():
         draw_pad(ax, pad, "#f1c75b")
         ax.text(pad["x"], pad["y"], num, ha="center", va="center", fontsize=9, color="white", fontweight="bold",
                 zorder=6)
-        if pad["x"] != x0:  # right column: name beside the pad, away from the wires
-            ax.text(pad["x"] + 1.1, pad["y"], WIRING[num][0], ha="left", va="center", fontsize=8, color=SILK,
-                    zorder=6)
-    ax.text(x0 - 2.0, y0 - 1.6, "pin 1 = square pad, nearest the top edge", fontsize=7.5, color=SILK, zorder=6)
+        right_column = pad["x"] != x0
+        if right_column or not WIRING[num][3]:
+            ax.text(pad["x"] + (1.1 if right_column else -1.1), pad["y"], WIRING[num][0], va="center", fontsize=8,
+                    ha="left" if right_column else "right", color=SILK, zorder=6)
+    ax.text(x0 - 3.3, y0 - 1.6, "pin 1 = square pad, nearest the top edge", fontsize=7.5, color=SILK, zorder=6)
 
     # Adapter on the left; each wire runs straight along its own row (RTS between rows 1 and 2).
     ax_x = x0 - 12
-    rows = [("1", y0), ("4", y0 + pitch / 2), ("3", y0 + pitch), ("5", y0 + 2 * pitch), ("2", y0 + 2.6 * pitch)]
-    ax.add_patch(FancyBboxPatch((ax_x - 4.2, y0 - 1.3), 4.8, 2.6 * pitch + 2.6, boxstyle="round,pad=0.3",
+    rows = [("1", y0), ("4", y0 + pitch / 2), ("3", y0 + pitch), ("2", y0 + 1.6 * pitch)]
+    ax.add_patch(FancyBboxPatch((ax_x - 4.2, y0 - 1.3), 4.8, 1.6 * pitch + 2.6, boxstyle="round,pad=0.3",
                                 fc="#e9ecef", ec="#495057", lw=1.5, zorder=2))
     ax.text(ax_x - 1.8, y0 - 2.0, "USB-UART adapter\n(jumper on 3.3 V)", ha="center", va="bottom", fontsize=9,
             color=TEXT, fontweight="bold")
@@ -154,14 +154,14 @@ def zoom_view(ax, geo):
         signal, adapter_pin, colour, wired = WIRING[num]
         ax.add_patch(Circle((ax_x, py), 0.35, color="#495057", zorder=3))
         ax.text(ax_x - 0.6, py, adapter_pin, ha="right", va="center", fontsize=8, color=TEXT, zorder=4)
-        if wired is False:
+        if not wired:
             ax.text(ax_x + 0.7, py, "leave unconnected", ha="left", va="center", fontsize=7.5, color=colour,
                     style="italic")
             continue
         pad = j4[num]
         path = [(ax_x, py), (pad["x"], py), (pad["x"], pad["y"])]
         xs, ys = zip(*path)
-        ax.plot(xs, ys, "-" if wired else "--", color=colour, lw=3, zorder=5, solid_capstyle="round")
+        ax.plot(xs, ys, "-", color=colour, lw=3, zorder=5, solid_capstyle="round")
         ax.text(ax_x + 1.0, py - 0.25, f"to pin {num}  {signal}", ha="left", va="bottom", fontsize=7.5,
                 color=colour, fontweight="bold")
 
@@ -169,8 +169,7 @@ def zoom_view(ax, geo):
         "1. Solder a 2x3 2.54 mm header in J4 (or hold pins in the holes).",
         "2. Adapter at 3.3 V logic. Wire: GND to 1, TXD to 3 (SWS), RTS to 4 (RST).",
         "3. Power the board from its USB-C IN. Leave adapter 3V3 off pin 2.",
-        "4. Flash with pvvx's web flasher at 1 500 000 baud, then unplug.",
-        "Optional: adapter RXD on pin 5 to read firmware logs.",
+        "4. Run firmware/uartswire.py (docs/flashing.md), then unplug.",
     ]
     ax.text(ax_x - 4.5, y0 + 3 * pitch + 1.2, "\n".join(notes), ha="left", va="top", fontsize=8.5, color=TEXT,
             linespacing=1.6)

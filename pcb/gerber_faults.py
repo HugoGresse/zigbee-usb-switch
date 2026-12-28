@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Fault injection for gerber_check.py (pygerber) and gerber_crosscheck.py (gerbonara): each fault
 is applied to a copy of out/fab/gerbers, and both checkers must then fail with the matching
 message. Exit code 1 if any fault slips through either.
@@ -9,6 +10,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).parent
@@ -68,24 +70,28 @@ FAULTS = [
 ]
 
 
+def caught_by(checker, gerbers, title, expected):
+    result = subprocess.run([sys.executable, "-W", "ignore", str(HERE / checker)], capture_output=True, text=True,
+                            env={**os.environ, "GERBER_DIR": str(gerbers)})
+    failed = [line for line in result.stdout.splitlines() if line.startswith("FAIL")]
+    caught = result.returncode != 0 and any(expected in line for line in failed)
+    print(f"{'CAUGHT' if caught else 'MISSED'}  [{checker.split('.')[0]}] {title}: "
+          f"{failed[0][6:90] if failed else 'no failure reported'}", flush=True)
+    return caught
+
+
 def main():
-    missed = 0
-    for title, (name, edit), expected in FAULTS:
-        with tempfile.TemporaryDirectory() as folder:
-            copy = Path(folder) / "gerbers"
+    with tempfile.TemporaryDirectory() as folder, ThreadPoolExecutor(max_workers=os.cpu_count()) as pool:
+        runs = []
+        for index, (title, (name, edit), expected) in enumerate(FAULTS):
+            copy = Path(folder) / str(index)
             shutil.copytree(GERBERS, copy)
             path = copy / name
             path.write_text(edit(path.read_text()))
-            for checker in CHECKERS:
-                result = subprocess.run([sys.executable, "-W", "ignore", str(HERE / checker)], capture_output=True,
-                                        text=True, env={**os.environ, "GERBER_DIR": str(copy)})
-                failed = [line for line in result.stdout.splitlines() if line.startswith("FAIL")]
-                caught = result.returncode != 0 and any(expected in line for line in failed)
-                missed += not caught
-                print(f"{'CAUGHT' if caught else 'MISSED'}  [{checker.split('.')[0]}] {title}: "
-                      f"{failed[0][6:90] if failed else 'no failure reported'}")
-    print(f"\n{len(FAULTS) * len(CHECKERS) - missed} of {len(FAULTS) * len(CHECKERS)} injected faults caught")
-    sys.exit(1 if missed else 0)
+            runs += [pool.submit(caught_by, checker, copy, title, expected) for checker in CHECKERS]
+        caught = sum(run.result() for run in runs)
+    print(f"\n{caught} of {len(runs)} injected faults caught")
+    sys.exit(0 if caught == len(runs) else 1)
 
 
 if __name__ == "__main__":

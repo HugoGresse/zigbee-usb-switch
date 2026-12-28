@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Independent check of the JLCPCB files: reads only out/fab (gerbers + drills), never the KiCad board.
 
 pygerber rasterises each layer, gerbonara reads the drills, scipy labels the copper. The
@@ -20,14 +21,16 @@ from pathlib import Path
 import numpy as np
 from gerbonara import ExcellonFile
 from PIL import Image
-from pygerber.gerberx3.api.v2 import ColorScheme, GerberFile, PixelFormatEnum
 from pygerber.common.rgba import RGBA
+from pygerber.gerberx3.api.v2 import ColorScheme, GerberFile, PixelFormatEnum
 from scipy import ndimage
+
+from kicad_paths import kicad_cli
 
 HERE = Path(__file__).parent
 GERBERS = Path(os.environ.get("GERBER_DIR", HERE / "out" / "fab" / "gerbers"))
 BOARD = HERE / "out" / "zbusb.kicad_pcb"
-CLI = Path.home() / "Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli"
+CLI = kicad_cli()
 DPMM = 100  # 10 um per pixel
 CANVAS = (98.0, -132.5, 148.0, -98.0)  # gerber coordinates (mm): x0, y0, x1, y1 with margin
 COPPER = ["F_Cu", "B_Cu"]
@@ -91,7 +94,7 @@ def ipc_netlist():
         match = re.match(r"^(3[16]7|327)(.{14}).{3}(.{6}).(.{4})(.*?)X([+-]\d+)Y([+-]\d+)", line)
         if not match:
             continue
-        kind, net, ref, pin, rest = match.group(1), match.group(2).strip(), match.group(3).strip(), match.group(4).strip(), match.group(5)
+        kind, net, ref, pin, rest = (field.strip() for field in match.groups()[:5])
         drill = re.search(r"D(\d{4})", rest)
         access = re.search(r"A(\d\d)X[+-]", line).group(1)  # anchored: pin names like A12 look the same
         points.append({"net": net, "pad": f"{ref}-{pin}" if pin else ref, "x": int(match.group(6)) * 0.00254,
@@ -132,7 +135,7 @@ def main():
 
     # Plated holes join the copper of every layer they pass through.
     union = Union()
-    for x, y, diameter, x2, y2 in pth:
+    for x, y, _diameter, x2, y2 in pth:
         hits = []
         for (px, py) in ((x, y), (x2, y2), ((x + x2) / 2, (y + y2) / 2)):
             row, col = pixel(px, py)
@@ -242,14 +245,19 @@ def main():
     size = ((cols.max() - cols.min()) / DPMM, (rows.max() - rows.min()) / DPMM)
     check(abs(size[0] - WIDTH) < 0.2 and abs(size[1] - HEIGHT) < 0.2, f"outline {size[0]:.2f} x {size[1]:.2f} mm")
 
+    if "GERBER_DIR" not in os.environ:
+        save_preview(copper, edge)
+
+    print(f"\n{len(failures)} failure(s)")
+    sys.exit(1 if failures else 0)
+
+
+def save_preview(copper, edge):
     preview = np.zeros(copper["F_Cu"].shape + (3,), np.uint8)
     preview[copper["B_Cu"]] = (40, 70, 160)
     preview[copper["F_Cu"]] = (200, 60, 40)
     preview[edge] = (230, 230, 230)
     Image.fromarray(preview).resize((preview.shape[1] // 4, preview.shape[0] // 4)).save(HERE / "out" / "gerber-check.png")
-
-    print(f"\n{len(failures)} failure(s)")
-    sys.exit(1 if failures else 0)
 
 
 if __name__ == "__main__":

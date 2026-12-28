@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Second, independent reading of the fab files: gerbonara instead of pygerber.
 
 gerber_check.py rasterises every gerber layer with pygerber. This script rasterises the

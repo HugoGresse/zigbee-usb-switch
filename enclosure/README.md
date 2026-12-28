@@ -3,7 +3,10 @@
 Two-part snap-fit case for the 46 × 30.5 mm Zigbee USB switch, modelled in
 SolidCraft (`zbusb-enclosure.sc`, every key size is a named parameter).
 
-![enclosure](render.png)
+![Assembled enclosure](render.png)
+
+**Not test-printed yet.** The fit is checked in CAD only; if you print it, please open an issue with
+the result.
 
 | File | What |
 |---|---|
@@ -79,7 +82,7 @@ short of the pocket edge, and the posts simply got 1 mm longer.
 - Antenna: plastic only; no lip, post or ledge within the notch span
   (x 7.1–28.9 mm along the top edge). The lid top is 1.6 mm PLA/PETG over it.
 - The tooling holes are not used. Posts and ledges press only on free board
-  edge areas (checked against the footprint boxes in `out/zbusb.kicad_pcb`).
+  edge areas (checked against the footprint boxes in `pcb/out/zbusb.kicad_pcb`).
 - Fit parameters: `gap` 0.25 (board to base wall), `fit` 0.2 (lid lip to base
   wall), `snap` 0.25 (bead interference), `squeeze` 0.1 (post clamp),
   `port_clear` 0.3, `btn_gap` 0.3.
@@ -98,5 +101,3 @@ short of the pocket edge, and the posts simply got 1 mm longer.
   (4.315, 24.9) / (4.315, 16.9) = LED1 / LED2.
 - Rebuilds without errors with `wall` 2.2, `comp_h` 7.6, `under` 2.5, and with
   `j4_extra` 2.5, `top_t` 2.
-
-Not yet test-printed.

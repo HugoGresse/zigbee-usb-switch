@@ -1,37 +1,27 @@
-"""Write a TLSR825x image over SWire with a plain USB-UART adapter (TX -> SWS).
+# SPDX-License-Identifier: MIT
+"""Flashes a TLSR825x image over SWS with a plain 3.3 V USB-UART adapter (TX -> SWS).
 
-Python port of pvvx USBCOMFlashTx.html: one UART byte per SWire bit
-(0x80 = 1, 0xfe = 0), RTS pulse as hardware reset, SWS soft reset, CPU stop
-spam, then sector erase + 256-byte page writes through the SPI registers.
-TX only: no read-back.
-
-Usage: python3 -I -u uartswire.py <port> <image.bin> [baud] [activate_ms]
+Usage: python3 firmware/uartswire.py <port> <image.bin> [baud] [activation_ms]
+Python port of pvvx's USBCOMFlashTx.html: one UART byte per SWS bit (0x80 = 1, 0xfe = 0),
+RTS pulse as hardware reset, SWS soft reset, repeated CPU stop, then sector erases and
+256-byte page writes through the SPI registers. Transmit only: nothing is read back.
 """
-import json
-import os
+
+import argparse
 import sys
 import time
+from pathlib import Path
 
 import serial
 
-TOOL = "uartswire"
+from progress import Progress
 
-PROGRESS_FILE = "/tmp/board-flash-progress.json"
-_progress_started = time.time() * 1000
+progress = Progress("uartswire")
+IMAGE_MAGIC = b"KNLT"
 
 
-def progress(phase: str, done: int, total: int, message: str = "") -> None:
-    """Rewrite PROGRESS_FILE for the Claude Code board-flash-progress mod."""
-    now = time.time() * 1000
-    state = {"tool": TOOL, "phase": phase, "done": done, "total": total,
-             "startedAt": _progress_started, "updatedAt": now, "message": message}
-    tmp = PROGRESS_FILE + ".tmp"
-    try:
-        with open(tmp, "w") as f:
-            json.dump(state, f)
-        os.replace(tmp, PROGRESS_FILE)
-    except OSError:
-        pass
+def is_telink_image(image: bytes) -> bool:
+    return image[8:12] == IMAGE_MAGIC
 
 
 def sws_wr_addr(addr: int, data: bytes) -> bytes:
@@ -122,32 +112,35 @@ class Swire:
 
 
 def main() -> None:
-    port, path = sys.argv[1], sys.argv[2]
-    baud = int(sys.argv[3]) if len(sys.argv) > 3 else 460800
-    act = int(sys.argv[4]) if len(sys.argv) > 4 else 5000
-    image = open(path, "rb").read()
-    if image[8:12] != b"KNLT":
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("port")
+    parser.add_argument("image", type=Path)
+    parser.add_argument("baud", type=int, nargs="?", default=460800)
+    parser.add_argument("activation_ms", type=int, nargs="?", default=5000)
+    options = parser.parse_args()
+    image = options.image.read_bytes()
+    if not is_telink_image(image):
         sys.exit("not a Telink image (no KNLT at offset 8)")
-    progress("activate", 0, len(image))
+    progress.report("activate", 0, len(image))
     try:
-        sw = Swire(port, baud)
+        sw = Swire(options.port, options.baud)
         t0 = time.time()
-        sw.activate(act)
+        sw.activate(options.activation_ms)
         sw.write_status(0)
         sw.write_status(0)
         for addr in range(0, len(image), 256):
             if addr & 0xFFF == 0:
                 sw.sector_erase(addr)
                 print(f"  0x{addr:06x}/{len(image):06x}  {time.time() - t0:5.1f} s")
-                progress("write", addr, len(image))
+                progress.report("write", addr, len(image))
             sw.write_page(addr, image[addr:addr + 256])
         print(f"written {len(image)} B in {time.time() - t0:.1f} s, soft reset")
         sw.soft_reset()
         sw.s.close()
     except BaseException as err:
-        progress("failed", 0, len(image), f"{type(err).__name__}: {err}"[:120])
+        progress.report("failed", 0, len(image), f"{type(err).__name__}: {err}"[:120])
         raise
-    progress("done", len(image), len(image), f"{len(image)} B written, no read-back")
+    progress.report("done", len(image), len(image), f"{len(image)} B written, no read-back")
 
 
 if __name__ == "__main__":

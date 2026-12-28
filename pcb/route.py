@@ -1,7 +1,8 @@
+# SPDX-License-Identifier: MIT
 """Auto-routes the placed board with Freerouting and writes the final board.
 
-Runs inside KiCad's Python (needs `pcbnew`). Freerouting needs Java 25+:
-  FREEROUTING_JAVA=/opt/homebrew/opt/openjdk/bin/java <kicad python> route.py
+Runs inside KiCad's Python (needs `pcbnew`): see rebuild.sh. Freerouting needs Java 25+;
+FREEROUTING_JAVA and FREEROUTING_JAR say where they are.
 
 Power nets (VBUS_IN, VIN, VIN_DAMP, VOUT) route at 0.8 mm (Power net class in
 rules/zbusb.kicad_pro); GND is poured on both layers afterwards.
@@ -20,7 +21,7 @@ HERE = Path(__file__).parent
 OUT = HERE / "out"
 PLACED = OUT / "zbusb_placed.kicad_pcb"
 FINAL = OUT / "zbusb.kicad_pcb"
-JAVA = os.environ.get("FREEROUTING_JAVA", "/opt/homebrew/opt/openjdk/bin/java")
+JAVA = os.environ.get("FREEROUTING_JAVA", "java")
 FREEROUTING = os.environ.get("FREEROUTING_JAR", str(Path.home() / ".local/share/freerouting/freerouting.jar"))
 PASSES = os.environ.get("FREEROUTING_PASSES", "40")
 

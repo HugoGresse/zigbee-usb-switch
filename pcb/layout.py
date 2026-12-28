@@ -1,7 +1,7 @@
+# SPDX-License-Identifier: MIT
 """Builds the placed (not yet routed) board from out/parts.json.
 
-Runs inside KiCad's Python (it needs `pcbnew`):
-  ~/Applications/KiCad/KiCad.app/Contents/Frameworks/Python.framework/Versions/3.9/bin/python3 layout.py
+Runs inside KiCad's Python (it needs `pcbnew`): see rebuild.sh.
 
 Board: 46 x 30.5 mm, 2 layers, every part on the front. USB-C input on the left
 edge, USB-C and USB-A outputs on the right edge, the ZTU module in the middle with
@@ -11,14 +11,15 @@ module body (its bottom carries an exposed pad and an exposed copper arc).
 """
 
 import json
-import os
 import shutil
 from pathlib import Path
 
 import pcbnew
 
+from kicad_paths import kicad_share
+
 HERE = Path(__file__).parent
-SHARE = Path(os.environ.get("KICAD_SHARE", Path.home() / "Applications/KiCad/KiCad.app/Contents/SharedSupport"))
+SHARE = kicad_share()
 PARTS = json.loads((HERE / "out" / "parts.json").read_text())
 OUT = HERE / "out" / "zbusb_placed.kicad_pcb"
 
@@ -268,7 +269,8 @@ def main():
         box = bbox_mm(footprints[ref])
         clashes = [other for other, other_box in boxes.items() if overlaps(box, [other_box])]
         if clashes:
-            raise SystemExit(f"anchor {ref} {tuple(round(v, 2) for v in box)} overlaps {[(c, tuple(round(v, 2) for v in boxes[c])) for c in clashes]}: move it in ANCHORS")
+            rounded = {name: tuple(round(v, 2) for v in boxes[name]) for name in clashes}
+            raise SystemExit(f"anchor {ref} {tuple(round(v, 2) for v in box)} overlaps {rounded}: move it in ANCHORS")
         if not inside_board(box) and ref not in ("J1", "J2", "J3", MODULE):
             raise SystemExit(f"anchor {ref} leaves the board: {box}")
         boxes[ref] = box

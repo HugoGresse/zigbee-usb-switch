@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """JLCPCB order files from out/zbusb.kicad_pcb: gerbers + drill zip, BOM and CPL.
 
 Every part with an LCSC number is factory-assembled; the programming header (J4)
@@ -7,17 +8,18 @@ CPL rotations are the board rotations unchanged: check them in JLCPCB's preview.
 
 import csv
 import json
-import os
 import shutil
 import subprocess
 from collections import defaultdict
 from pathlib import Path
 
+from kicad_paths import kicad_cli
+
 HERE = Path(__file__).parent
 OUT = HERE / "out"
 FAB = OUT / "fab"
 BOARD = OUT / "zbusb.kicad_pcb"
-CLI = os.environ.get("KICAD_CLI", str(Path.home() / "Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli"))
+CLI = str(kicad_cli())
 # BOM comments for parts that share an LCSC number but not a value.
 COMMENTS = {"C456012": "USB-C 6P receptacle", "C2286": "LED red 0603", "C193402": "SMF5.0A TVS"}
 LAYERS = "F.Cu,B.Cu,F.Paste,B.Paste,F.Silkscreen,B.Silkscreen,F.Mask,B.Mask,Edge.Cuts"
